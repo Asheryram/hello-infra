@@ -8,7 +8,7 @@ http.createServer((req, res) => {
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
   res.end(`<!doctype html><title>hello-infra</title>
 <body style="font-family:system-ui;max-width:40rem;margin:4rem auto;padding:0 1rem">
-<h1>Hello from hello-infra</h1>
+<h1>Hello from a pull request preview</h1>
 <p>Environment: <b>${env}</b></p>
 <p>Deployed by the infra control plane.</p>
 </body>`);
