@@ -7,4 +7,5 @@ services:
     port: 3000
     health_path: /health
     required_env: []
-    databases: []
+    databases:
+      - inject_as: DATABASE_URL
