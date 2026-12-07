@@ -31,7 +31,7 @@ http.createServer(async (req, res) => {
   res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
   res.end(`<!doctype html><title>hello-infra</title><meta name="viewport" content="width=device-width, initial-scale=1">
 <body style="font-family:system-ui;max-width:40rem;margin:4rem auto;padding:0 1rem">
-<h1>hello-infra · ${esc(env)}</h1>
+<h1>hello-infra · ${esc(env)} · database test</h1>
 <p>Environment: <b>${esc(env)}</b></p>
 <p>GREETING: <b>${esc(greeting)}</b></p>
 <p>SECRET_TOKEN: <b>${secret}</b></p>
