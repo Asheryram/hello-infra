@@ -1,0 +1,10 @@
+# How the infra platform runs this repo. See the infra repo's app-kit/.infradeploy/infra.yml for every option.
+name: hello-infra
+
+services:
+  app:
+    image: ghcr.io/asheryram/hello-infra
+    port: 3000
+    health_path: /health
+    required_env: []
+    databases: []

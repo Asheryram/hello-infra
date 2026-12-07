@@ -1,0 +1,71 @@
+# Pull request → preview pr-<n> (with a comment holding the link); PR closed → preview removed; push to main → prod.
+# Deploys go through the hosted control plane. No secrets: two repository *variables* only
+# (Settings → Secrets and variables → Actions → Variables): INFRA_CONTROL_PLANE and INFRA_PROJECT_ID.
+name: deploy
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      env-name: ${{ steps.tag.outputs.env }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        env:
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          echo "tag=sha-${SHA:0:12}" >> "$GITHUB_OUTPUT"
+          if [[ -n $PR ]]; then echo "env=pr-$PR"; else echo "env=prod"; fi >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/asheryram/hello-infra:${{ steps.tag.outputs.tag }}
+
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    uses: Asheryram/infra_template_multideployment/.github/workflows/deploy-saas.yml@saas
+    with:
+      action: deploy
+      env-name: ${{ needs.build.outputs.env-name }}
+      tag: ${{ needs.build.outputs.tag }}
+
+  destroy:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write
+    uses: Asheryram/infra_template_multideployment/.github/workflows/deploy-saas.yml@saas
+    with:
+      action: destroy
+      env-name: pr-${{ github.event.pull_request.number }}
